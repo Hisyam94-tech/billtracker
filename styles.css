@@ -159,8 +159,14 @@ input, select { display: block; width: 100%; min-width: 0; height: 44px; margin-
 .actions { display: flex; gap: 8px; margin-top: 18px; }
 .spacer { flex: 1; }
 #settings .muted { margin-bottom: 10px; }
-#syncStatus { margin-top: 8px; }
-#syncStatus:empty { display: none; }
+.sync-status { margin-bottom: 12px; padding: 8px 12px; border-radius: 10px; background: var(--tint); color: var(--warn); font-size: 13px; }
+#signInForm { text-align: center; }
+#signInForm img { margin-bottom: 10px; }
+#signInForm label { text-align: left; margin-top: 12px; }
+#signInForm .btn { width: 100%; margin-top: 4px; }
+#signInStatus { margin-top: 10px; }
+#signInStatus:empty { display: none; }
+#signIn::backdrop { background: var(--bg); }
 
 .detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .detail-head > div { flex: 1; min-width: 0; }
@@ -207,9 +213,7 @@ fieldset > .muted { margin-bottom: 14px; }
   .add-wide { display: block; }
   .fab { display: none; }
   .toast { bottom: 24px; }
-  .dash { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
-  .dash .hero, .dash .stats { grid-column: 1 / -1; }
-  .calendar-layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+    .calendar-layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
   .day { min-height: 72px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,11 +1,13 @@
 'use strict';
-/* Optional sync with Supabase. The app keeps working from this device's copy when offline.
-   Uses the globals from app.js: state, clean, save, render, toast. */
+/* Automatic sync with Supabase. Sign in once per device; after that the app works from the
+   device's copy (also offline) and keeps it in step with the database.
+   Uses the globals from app.js: state, clean, save, render. */
 
 const SUPABASE_URL = 'https://oatqhyfkhuoptwgquofj.supabase.co';
 // The publishable key is meant to be public. Row Level Security is what protects the data.
 const SUPABASE_KEY = 'sb_publishable_9_epflRyJoNBLXZAcPhEvw_iFWIRbgj';
 const SYNC_KEY = 'paid-sync-v1';
+const EVERY = 20000; // how often to look for changes from other devices while the app is on screen
 
 // session: the sign-in. base: the data as last seen on the server, to work out what changed here.
 let account = null;
@@ -40,11 +42,23 @@ async function getToken(grant, body) {
   return { access: data.access_token, refresh: data.refresh_token, expires: Date.now() + data.expires_in * 1000, email: data.user.email };
 }
 
+// One refresh at a time: the refresh token can only be used once.
+let refreshing = null;
+function refresh() {
+  const mine = account;
+  refreshing ||= getToken('refresh_token', { refresh_token: mine.session.refresh })
+    .then((session) => { mine.session = session; if (account === mine) keepAccount(); })
+    .catch((error) => {
+      // Rejected (not just offline): ask for the password again, keeping unsent changes.
+      if ([400, 401, 403].includes(error.status) && account === mine) { mine.expired = true; keepAccount(); }
+      throw error;
+    })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
 async function db(path, options = {}) {
-  if (Date.now() > account.session.expires - 60000) {
-    account.session = await getToken('refresh_token', { refresh_token: account.session.refresh });
-    keepAccount();
-  }
+  if (Date.now() > account.session.expires - 60000) await refresh();
   return request(`/rest/v1/${path}`, { ...options, token: account.session.access });
 }
 
@@ -100,88 +114,130 @@ async function push(base, next) {
   }
 }
 
-let syncing = false;
+// Keeps everything from both: where the same bill or payment is in each, the account's wins.
+function merge(remote, local) {
+  const known = new Set(remote.items.map((i) => i.id));
+  const payments = {};
+  for (const month of new Set([...Object.keys(local.payments), ...Object.keys(remote.payments)])) {
+    payments[month] = { ...local.payments[month], ...remote.payments[month] };
+  }
+  return clean({
+    currency: remote.items.length ? remote.currency : local.currency,
+    items: [...remote.items, ...local.items.filter((i) => !known.has(i.id))],
+    payments,
+  });
+}
+
+const signedIn = () => account && !account.expired;
+let running = null;
 let syncAgain = false;
 let syncTimer;
 
-async function sync() {
-  if (!account) return;
-  if (syncing) { syncAgain = true; return; }
-  syncing = true;
-  showSync('Syncing…');
+// Resolves to true when this device and the database match.
+function sync() {
+  if (!signedIn()) return Promise.resolve(false);
+  if (running) { syncAgain = true; return running; }
+  running = syncOnce().finally(() => {
+    running = null;
+    if (syncAgain) { syncAgain = false; scheduleSync(); }
+    showAccount();
+  });
+  return running;
+}
+
+async function syncOnce() {
+  const mine = account;
   try {
     const sent = structuredClone(state);
-    await push(account.base, sent);
-    account.base = sent;
+    await push(mine.base, sent);
+    if (account !== mine) return false;
+    mine.base = sent;
     keepAccount();
     const remote = await pull();
-    if (!account) return;
+    if (account !== mine) return false;
     // If something was edited while we were waiting, keep it and go round again.
     if (JSON.stringify(state) !== JSON.stringify(sent)) syncAgain = true;
     else if (fingerprint(remote) !== fingerprint(sent)) {
-      account.base = remote;
+      mine.base = remote;
       state = structuredClone(remote);
       keepAccount();
       save();
       render();
     }
-    showSync('Up to date');
+    showProblem('');
+    return true;
   } catch (error) {
-    if (error.status === 400 || error.status === 401) showSync('Please sign out and sign in again');
-    else showSync(navigator.onLine ? `Not synced: ${error.message}` : 'Offline. Changes will sync later.');
-  } finally {
-    syncing = false;
-    if (syncAgain) { syncAgain = false; scheduleSync(); }
+    if (account === mine) showProblem(navigator.onLine ? `Not synced yet: ${error.message}` : 'Offline. Changes will sync when you reconnect.');
+    return false;
   }
 }
 
 // Called by save() after every change.
 function scheduleSync() {
-  if (!account || syncing) return;
+  if (!signedIn()) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(sync, 600);
 }
 
-function showSync(message) {
-  document.querySelector('#signedIn').hidden = !account;
-  document.querySelector('#signInForm').hidden = !!account;
-  document.querySelector('#account').textContent = account ? `Signed in as ${account.session.email}` : '';
-  if (message !== undefined) document.querySelector('#syncStatus').textContent = message;
+/* Sign-in screen and the small amount of account UI */
+const signInDialog = document.querySelector('#signIn');
+
+// Sync is silent when it works; only problems are shown.
+function showProblem(message) {
+  const line = document.querySelector('#syncStatus');
+  line.textContent = message;
+  line.hidden = !message;
 }
+
+function showAccount() {
+  document.querySelector('#account').textContent = account ? `Signed in as ${account.session.email}` : '';
+  if (signedIn()) {
+    if (signInDialog.open) signInDialog.close();
+  } else if (!signInDialog.open) {
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    signInDialog.showModal();
+  }
+}
+
+// The app cannot be used signed out, so Escape must not dismiss the sign-in screen.
+signInDialog.oncancel = (event) => event.preventDefault();
+signInDialog.onclose = () => { if (!signedIn()) signInDialog.showModal(); };
 
 document.querySelector('#signInForm').onsubmit = async (event) => {
   event.preventDefault();
   const form = event.target;
+  const button = form.querySelector('button');
+  const message = document.querySelector('#signInStatus');
   const { email, password } = Object.fromEntries(new FormData(form));
-  showSync('Signing in…');
+  const previous = account;
+  button.disabled = true;
+  message.textContent = 'Signing in…';
   try {
-    account = { session: await getToken('password', { email, password }), base: clean({ items: [] }) };
-    const remote = await pull();
-    if (remote.items.length) {
-      if (state.items.length && !confirm(`Your account already has ${remote.items.length} bills. Replace the ${state.items.length} on this device with them?`)) {
-        account = null;
-        return showSync('Sign-in cancelled. Nothing was changed.');
-      }
+    const session = await getToken('password', { email, password });
+    if (previous && previous.session.email === session.email) {
+      account = { session, base: previous.base }; // same person again: carry on where it stopped
+    } else {
+      if (previous) state = clean({ items: [] }); // never carry one account's bills into another
+      account = { session, base: clean({ items: [] }) };
+      const remote = await pull();
       account.base = remote;
-      state = structuredClone(remote);
-      save();
-    } else if (state.items.length && !confirm(`Upload the ${state.items.length} bills on this device to your account?`)) {
-      account = null;
-      return showSync('Sign-in cancelled. Nothing was changed.');
+      state = merge(remote, state); // anything only on this device is uploaded by sync()
     }
     keepAccount();
+    save();
     form.reset();
-    showSync();
+    message.textContent = '';
     render();
-    await sync();
-    if (document.querySelector('#syncStatus').textContent === 'Up to date') offerSetup(); // setup.js
+    showAccount();
+    if (await sync()) offerSetup(); // setup.js
   } catch (error) {
-    account = null;
-    showSync(error.message);
+    account = previous;
+    message.textContent = error.status ? error.message : 'Could not connect. Check your internet and try again.';
+  } finally {
+    button.disabled = false;
   }
 };
 
-document.querySelector('#syncNow').onclick = sync;
 document.querySelector('#signOut').onclick = async () => {
   await sync();
   const unsent = fingerprint(state) !== fingerprint(account.base);
@@ -191,11 +247,14 @@ document.querySelector('#signOut').onclick = async () => {
   keepAccount();
   state = clean({ items: [] });
   save();
+  showProblem('');
   render();
-  showSync('Signed out');
+  showAccount();
 };
 
 window.addEventListener('online', sync);
+window.addEventListener('focus', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
-showSync();
+setInterval(() => { if (!document.hidden) sync(); }, EVERY);
+showAccount();
 sync();

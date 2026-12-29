@@ -37,6 +37,8 @@
       <button class="btn primary add-wide" data-add>+ Add bill</button>
     </header>
 
+    <p class="sync-status" id="syncStatus" role="status" hidden></p>
+
     <main>
       <section class="view" data-panel="overview">
         <div class="welcome card" id="welcome">
@@ -59,10 +61,6 @@
           <section class="card attention">
             <header><h2>Needs attention</h2><button class="link" data-view="bills">All bills</button></header>
             <ul class="list" id="attention"></ul>
-          </section>
-          <section class="card">
-            <header><h2>Where it goes</h2></header>
-            <ul class="cats" id="overviewCats"></ul>
           </section>
         </div>
       </section>
@@ -168,21 +166,9 @@
     <div class="grid">
       <label>Currency symbol<input id="currency" maxlength="5"></label>
     </div>
-    <h3>Sync</h3>
-    <form id="signInForm">
-      <p class="muted">Sign in to see the same bills on your phone and laptop.</p>
-      <label>Email<input name="email" type="email" autocomplete="username" required></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="btn primary" type="submit">Sign in</button>
-    </form>
-    <div id="signedIn" hidden>
-      <p class="muted" id="account"></p>
-      <div class="row">
-        <button class="btn" id="syncNow">Sync now</button>
-        <button class="btn" id="signOut">Sign out</button>
-      </div>
-    </div>
-    <p class="muted" id="syncStatus" role="status"></p>
+    <h3>Account</h3>
+    <p class="muted" id="account"></p>
+    <button class="btn" id="signOut">Sign out</button>
     <h3>Reminders</h3>
     <p class="muted">Download a calendar file and open it to get a reminder the day before each repeating bill is due.</p>
     <button class="btn" id="remindAll">Download reminders</button>
@@ -194,6 +180,18 @@
       <input type="file" id="file" accept=".json,application/json" hidden>
     </div>
     <div class="actions"><span class="spacer"></span><button class="btn primary" data-close>Done</button></div>
+  </dialog>
+
+  <dialog id="signIn" aria-labelledby="signInTitle">
+    <form id="signInForm">
+      <img src="logo.svg" alt="" width="56" height="56">
+      <h2 id="signInTitle">Sign in to Paid</h2>
+      <p class="muted">Once per device. Your bills then sync automatically.</p>
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p class="muted" id="signInStatus" role="status"></p>
+    </form>
   </dialog>
 
   <dialog id="setup" aria-labelledby="setupTitle">

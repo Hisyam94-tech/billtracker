@@ -224,7 +224,6 @@ function renderOverview(rows) {
 
   const soon = rows.filter((r) => r.tone === 'soon');
   fillList($('#attention'), [...overdue, ...soon], 'Nothing overdue or due within 7 days.', earlier.length > 0);
-  categoryList($('#overviewCats'), rows);
 }
 
 function renderBills(rows) {
