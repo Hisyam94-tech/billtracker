@@ -543,7 +543,6 @@ $('#delete').onclick = () => deleteItem(editing);
 
 /* Navigation and settings */
 function openSettings() {
-  $('#currency').value = state.currency;
   renderContacts();
   $('#settings').showModal();
 }
@@ -557,7 +556,6 @@ $('#prev').onclick = () => { month = addMonths(month, -1); selectedDay = null; r
 $('#next').onclick = () => { month = addMonths(month, 1); selectedDay = null; render(); };
 $('#monthLabel').onclick = () => { month = monthKey(new Date()); selectedDay = null; render(); };
 $('#openSettings').onclick = openSettings;
-$('#currency').oninput = (e) => { state.currency = e.target.value.trim(); save(); render(); };
 
 function renderContacts() {
   $('#waList').replaceChildren(...waContacts().map((c, index) => {
