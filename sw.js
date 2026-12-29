@@ -1,5 +1,5 @@
 // Offline support: try the network first, fall back to the cached copy.
-const CACHE = 'paid-v15';
+const CACHE = 'paid-v16';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'sync.js', 'setup.js', 'swipe.js', 'manifest.webmanifest', 'logo.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 // Take over straight away, and always fetch fresh copies (not the browser's 10-minute cache).

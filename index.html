@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Paid">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <nav class="nav" aria-label="Sections">
@@ -130,6 +130,7 @@
         <button class="btn" type="button" id="unpay">Mark unpaid</button>
       </div>
     </form>
+    <a class="btn share" id="dShare" target="_blank" rel="noopener">Send on WhatsApp</a>
     <h3>History</h3>
     <ul class="history" id="dHistory"></ul>
     <div class="actions">
@@ -161,11 +162,27 @@
     </form>
   </dialog>
 
+  <dialog id="waPick">
+    <h2>Send on WhatsApp</h2>
+    <div class="choices" id="waChoices"></div>
+    <div class="actions"><span class="spacer"></span><button class="btn primary" type="button" data-close>Done</button></div>
+  </dialog>
+
   <dialog id="settings">
     <h2>Settings</h2>
     <div class="grid">
       <label>Currency symbol<input id="currency" maxlength="5"></label>
     </div>
+    <h3>WhatsApp</h3>
+    <p class="muted">Who to send paid messages to. With none saved, you choose the chat in WhatsApp. Saved on this device only.</p>
+    <ul class="contacts" id="waList"></ul>
+    <form id="waForm" novalidate>
+      <div class="grid">
+        <label>Name<input name="name" maxlength="30" autocomplete="off"></label>
+        <label>Number<input name="number" type="tel" inputmode="tel" autocomplete="off" placeholder="60123456789"></label>
+      </div>
+      <button class="btn" type="submit">Add number</button>
+    </form>
     <h3>Account</h3>
     <p class="muted" id="account"></p>
     <button class="btn" id="signOut">Sign out</button>
@@ -219,9 +236,9 @@
     </form>
   </dialog>
 
-  <script src="swipe.js?v=15"></script>
-  <script src="app.js?v=15"></script>
-  <script src="setup.js?v=15"></script>
-  <script src="sync.js?v=15"></script>
+  <script src="swipe.js?v=16"></script>
+  <script src="app.js?v=16"></script>
+  <script src="setup.js?v=16"></script>
+  <script src="sync.js?v=16"></script>
 </body>
 </html>

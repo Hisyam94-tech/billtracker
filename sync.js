@@ -246,6 +246,7 @@ document.querySelector('#signOut').onclick = async () => {
   account = null;
   keepAccount();
   state = clean({ items: [] });
+  try { localStorage.removeItem(WA_KEY); } catch { /* storage blocked */ }
   save();
   showProblem('');
   render();

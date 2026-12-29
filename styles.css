@@ -197,8 +197,16 @@ input, select { display: block; width: 100%; min-width: 0; height: 44px; margin-
 #payForm { margin-top: 16px; }
 .history li { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
 
-.toast { position: fixed; left: 50%; bottom: calc(146px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; opacity: 0; visibility: hidden; transition: .2s; }
+.toast { position: fixed; left: 50%; bottom: calc(146px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; white-space: nowrap; display: flex; align-items: center; gap: 14px; width: max-content; max-width: 92vw; opacity: 0; visibility: hidden; transition: .2s; }
 .toast.show { opacity: 1; visibility: visible; }
+.toast-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.toast a { flex: none; color: inherit; font-weight: 700; text-underline-offset: 3px; }
+.share { display: block; margin: -4px 0 16px; text-align: center; text-decoration: none; color: inherit; }
+.share[hidden] { display: none; }
+.contacts li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); margin-bottom: 8px; overflow-wrap: anywhere; }
+.choices { display: grid; gap: 8px; }
+.choices .btn { text-align: center; text-decoration: none; color: inherit; overflow-wrap: anywhere; }
+.choices .sent::after { content: ' ✓'; }
 
 /* First-time setup */
 fieldset { border: 0; min-width: 0; }

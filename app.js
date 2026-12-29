@@ -336,19 +336,67 @@ function setPayment(item, key, payment) {
   else delete bucket[item.id];
   save();
   render();
-  toast(payment ? `${item.name} marked paid` : `${item.name} marked unpaid`);
+  if (payment) toast(`${item.name} marked paid`, $('#detail').open ? undefined : whatsappLink(item, key, payment)); // the sheet has its own button
+  else toast(`${item.name} marked unpaid`);
+}
+
+// Saved contacts [{ name, number }], kept on this device only.
+const WA_KEY = 'paid-whatsapp-v1';
+const waContacts = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(WA_KEY));
+    return Array.isArray(list) ? list.filter((c) => c && c.name && /^\d+$/.test(c.number)) : [];
+  } catch { return []; }
+};
+const keepContacts = (list) => {
+  try { localStorage.setItem(WA_KEY, JSON.stringify(list)); }
+  catch { toast('Could not save the number on this device'); }
+  renderContacts();
+};
+
+// Opens WhatsApp with the message written; the user taps send.
+function whatsappLink(item, key, payment) {
+  const paidOn = new Date(payment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const text = `✅ Paid: ${item.name} (${monthName(key, 'short')}), ${money(payment.amount)} on ${paidOn}`;
+  const contacts = waContacts();
+  return `https://wa.me/${contacts.length === 1 ? contacts[0].number : ''}?text=${encodeURIComponent(text)}`;
+}
+
+// With two or more contacts a send button asks who first. One link reaches one chat.
+function chooseContact(event) {
+  const contacts = waContacts();
+  if (contacts.length < 2) return;
+  event.preventDefault();
+  const query = new URL(event.currentTarget.href).search;
+  $('#waChoices').replaceChildren(...[...contacts, { name: 'Another chat or group', number: '' }].map((c) => {
+    const link = el('a', 'btn', c.name);
+    link.href = `https://wa.me/${c.number}${query}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.onclick = () => link.classList.add('sent');
+    return link;
+  }));
+  $('#waPick').showModal();
 }
 
 const togglePaid = (item, key) => setPayment(item, key, paymentOf(item.id, key) ? null : { amount: item.amount, date: new Date().toISOString() });
 
 let toastTimer;
-function toast(message) {
+function toast(message, shareUrl) {
   // An open dialog sits above the page, so the message has to live inside it to be seen.
   ($('dialog[open]') || $('.app')).append($('#toast'));
-  $('#toast').textContent = message;
+  $('#toast').replaceChildren(el('span', 'toast-text', message));
+  if (shareUrl) {
+    const link = el('a', '', 'Send on WhatsApp');
+    link.href = shareUrl;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.onclick = chooseContact;
+    $('#toast').append(link);
+  }
   $('#toast').classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), shareUrl ? 6000 : 2200);
 }
 
 /* Detail sheet */
@@ -373,6 +421,9 @@ function renderDetail() {
   pay.elements.date.value = dayKey(row.payment ? new Date(row.payment.date) : new Date());
   $('#paySave').textContent = row.payment ? 'Update payment' : 'Mark as paid';
   $('#unpay').hidden = !row.payment;
+  $('#dShare').hidden = !row.payment;
+  if (row.payment) $('#dShare').href = whatsappLink(item, key, row.payment);
+  else $('#dShare').removeAttribute('href');
   $('#dRemind').hidden = item.repeat === 'once' && !!row.payment;
 
   const history = [];
@@ -493,6 +544,7 @@ $('#delete').onclick = () => deleteItem(editing);
 /* Navigation and settings */
 function openSettings() {
   $('#currency').value = state.currency;
+  renderContacts();
   $('#settings').showModal();
 }
 
@@ -506,6 +558,30 @@ $('#next').onclick = () => { month = addMonths(month, 1); selectedDay = null; re
 $('#monthLabel').onclick = () => { month = monthKey(new Date()); selectedDay = null; render(); };
 $('#openSettings').onclick = openSettings;
 $('#currency').oninput = (e) => { state.currency = e.target.value.trim(); save(); render(); };
+
+function renderContacts() {
+  $('#waList').replaceChildren(...waContacts().map((c, index) => {
+    const li = el('li');
+    const remove = el('button', 'icon-btn', '×');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', `Remove ${c.name}`);
+    remove.onclick = () => keepContacts(waContacts().filter((_, i) => i !== index));
+    li.append(el('span', '', c.name), el('small', 'muted', `+${c.number}`), remove);
+    return li;
+  }));
+}
+
+$('#dShare').onclick = chooseContact;
+$('#waForm').onsubmit = (event) => {
+  event.preventDefault();
+  const { name, number } = event.target.elements;
+  const digits = number.value.replace(/\D/g, '');
+  // wa.me needs the country code, so a local number starting with 0 would reach nobody.
+  if (digits.startsWith('0') || digits.length < 8 || digits.length > 15) return toast('Start with the country code, e.g. 60123456789');
+  if (!name.value.trim()) return toast('Give this number a name');
+  keepContacts([...waContacts(), { name: name.value.trim(), number: digits }]);
+  event.target.reset();
+};
 
 $('#export').onclick = () => downloadFile(`paid-backup-${dayKey(new Date())}.json`, 'application/json', JSON.stringify(state, null, 2));
 $('#import').onclick = () => $('#file').click();
