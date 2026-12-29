@@ -56,9 +56,7 @@ function showStep(next) {
 function summarise() {
   const bills = setupBills();
   const total = bills.reduce((sum, b) => sum + b.amount, 0);
-  const currency = setupForm.elements.currency.value.trim();
-  const format = (n) => money(n).replace(state.currency, currency);
-  const lines = [[`Monthly bills (${bills.length})`, format(total)]];
+  const lines = [[`Monthly bills (${bills.length})`, money(total)]];
   document.querySelector('#setupSummary').replaceChildren(...lines.map(([label, value]) => {
     const li = el('li');
     li.append(el('span', '', label), el('strong', '', value));
@@ -68,7 +66,6 @@ function summarise() {
 
 function openSetup() {
   setupForm.reset();
-  setupForm.elements.currency.value = state.currency;
   document.querySelector('#setupRows').replaceChildren();
   addSetupRow();
   showStep(1);
@@ -97,7 +94,6 @@ setupForm.onsubmit = (event) => {
   }
   if (step < 2) return showStep(step + 1);
 
-  state.currency = setupForm.elements.currency.value.trim();
   state.items.push(...setupBills().map((bill, n) => ({
     ...bill, id: `${Date.now().toString(36)}-${n}`, repeat: 'monthly', start: month, end: '', note: '',
   })));

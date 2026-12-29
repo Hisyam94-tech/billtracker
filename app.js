@@ -161,7 +161,14 @@ function billItem(row, showMonth) {
   check.setAttribute('aria-pressed', !!payment);
   check.onclick = () => togglePaid(item, row.key);
 
-  li.append(open, check);
+  const face = el('div', 'face');
+  face.append(open, check);
+  swipeable(li, face, {
+    paid: !!payment,
+    onToggle: () => togglePaid(item, row.key),
+    onEdit: () => openEditor(item),
+    onDelete: () => deleteItem(item),
+  }); // swipe.js
   return li;
 }
 
@@ -217,7 +224,6 @@ function renderOverview(rows) {
   const overdue = [...earlier, ...rows.filter((r) => r.tone === 'over')];
   const stats = [
     stat('Paid', money(paid), plural(done.length, 'bill'), 'accent'),
-    stat('Total', money(total), plural(rows.length, 'bill')),
     stat('Overdue', money(sum(overdue)), overdue.length ? plural(overdue.length, 'bill') : 'Nothing late', overdue.length ? 'bad' : ''),
   ];
   $('#stats').replaceChildren(...stats);
@@ -455,14 +461,15 @@ form.onsubmit = (event) => {
   render();
 };
 
-$('#delete').onclick = () => {
-  if (!confirm(`Delete "${editing.name}" and its payment history?\n\nTo stop it but keep history, set an end month instead.`)) return;
-  state.items = state.items.filter((i) => i.id !== editing.id);
-  for (const bucket of Object.values(state.payments)) delete bucket[editing.id];
+function deleteItem(item) {
+  if (!confirm(`Delete "${item.name}" and its payment history?\n\nTo stop it but keep history, set an end month instead.`)) return;
+  state.items = state.items.filter((i) => i.id !== item.id);
+  for (const bucket of Object.values(state.payments)) delete bucket[item.id];
   save();
   $('#editor').close();
   render();
-};
+}
+$('#delete').onclick = () => deleteItem(editing);
 
 /* Navigation and settings */
 function openSettings() {
