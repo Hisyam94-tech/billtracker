@@ -432,12 +432,31 @@ const form = $('#form');
 form.category.append(...CATEGORIES.map((c) => new Option(c)));
 const syncRepeat = () => { $('#endField').hidden = form.repeat.value === 'once'; };
 
+// Month dropdowns, grouped by year. iPhone's own month picker does not fit the form.
+function fillMonths(select, chosen, emptyLabel) {
+  const now = new Date().getFullYear();
+  const years = [now - 3, now + 35, ...(chosen ? [+chosen.slice(0, 4)] : [])];
+  const groups = [];
+  for (let year = Math.min(...years); year <= Math.max(...years); year++) {
+    const group = document.createElement('optgroup');
+    group.label = year;
+    for (let m = 1; m <= 12; m++) {
+      const key = `${year}-${String(m).padStart(2, '0')}`;
+      group.append(new Option(monthName(key, 'short'), key));
+    }
+    groups.push(group);
+  }
+  select.replaceChildren(...(emptyLabel ? [new Option(emptyLabel, '')] : []), ...groups);
+}
+
 function openEditor(item) {
   editing = item || null;
   form.reset();
   $('#formTitle').textContent = item ? 'Edit bill' : 'New bill';
   $('#delete').hidden = !item;
   const values = item || { category: 'Other', repeat: 'monthly', start: month, dueDay: 1 };
+  fillMonths(form.elements.start, values.start);
+  fillMonths(form.elements.end, values.end, 'No end');
   for (const name of ['name', 'amount', 'dueDay', 'category', 'repeat', 'start', 'end', 'note']) {
     form.elements[name].value = values[name] ?? '';
   }
