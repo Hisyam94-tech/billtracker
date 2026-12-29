@@ -27,9 +27,18 @@ create table public.settings (
   currency text not null default 'RM'
 );
 
+create table public.contacts (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  number text not null,
+  name text not null,
+  primary key (user_id, number)
+);
+
 alter table public.bills enable row level security;
 alter table public.payments enable row level security;
 alter table public.settings enable row level security;
+
+alter table public.contacts enable row level security;
 
 create policy "own bills" on public.bills for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
@@ -38,5 +47,8 @@ create policy "own payments" on public.payments for all to authenticated
 create policy "own settings" on public.settings for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
-revoke all on public.bills, public.payments, public.settings from anon;
-grant select, insert, update, delete on public.bills, public.payments, public.settings to authenticated;
+create policy "own contacts" on public.contacts for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+revoke all on public.contacts, public.bills, public.payments, public.settings from anon;
+grant select, insert, update, delete on public.contacts, public.bills, public.payments, public.settings to authenticated;

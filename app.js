@@ -28,8 +28,8 @@ const shortDate = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 
 const monthName = (key, style = 'long') => monthDate(key).toLocaleDateString('en-GB', { month: style, year: 'numeric' });
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// items: the commitments. payments: { 'YYYY-MM': { itemId: { amount, date } } }
-let state = { currency: 'RM', items: [], payments: {} };
+// items: the commitments. payments: { 'YYYY-MM': { itemId: { amount, date } } }. contacts: [{ name, number }]
+let state = { currency: 'RM', items: [], payments: {}, contacts: [] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) state = clean(saved);
@@ -74,7 +74,12 @@ function clean(data) {
       }
     }
   }
-  return { currency: String(data.currency ?? 'RM').slice(0, 5), items, payments };
+  // One contact per number.
+  const contacts = [...new Map((Array.isArray(data.contacts) ? data.contacts : [])
+    .filter((c) => c && c.name && /^\d{8,15}$/.test(c.number))
+    .map((c) => [c.number, { name: String(c.name), number: String(c.number) }])).values()]
+    .sort((a, b) => a.name.localeCompare(b.name) || a.number.localeCompare(b.number));
+  return { currency: String(data.currency ?? 'RM').slice(0, 5), items, payments, contacts };
 }
 
 function save() {
@@ -328,6 +333,7 @@ function render() {
   $$('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== view));
   ({ overview: renderOverview, bills: renderBills, calendar: renderCalendar, insights: renderInsights })[view](rows);
   if ($('#detail').open) renderDetail();
+  if ($('#settings').open) renderContacts();
 }
 
 function setPayment(item, key, payment) {
@@ -340,31 +346,33 @@ function setPayment(item, key, payment) {
   else toast(`${item.name} marked unpaid`);
 }
 
-// Saved contacts [{ name, number }], kept on this device only.
-const WA_KEY = 'paid-whatsapp-v1';
-const waContacts = () => {
-  try {
-    const list = JSON.parse(localStorage.getItem(WA_KEY));
-    return Array.isArray(list) ? list.filter((c) => c && c.name && /^\d+$/.test(c.number)) : [];
-  } catch { return []; }
-};
 const keepContacts = (list) => {
-  try { localStorage.setItem(WA_KEY, JSON.stringify(list)); }
-  catch { toast('Could not save the number on this device'); }
+  state.contacts = clean({ items: [], contacts: list }).contacts;
+  save();
   renderContacts();
 };
+
+// Contacts used to be kept on each device only; move them into the synced data.
+try {
+  const old = JSON.parse(localStorage.getItem('paid-whatsapp-v1'));
+  if (Array.isArray(old)) {
+    state.contacts = clean({ items: [], contacts: [...state.contacts, ...old] }).contacts;
+    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.removeItem('paid-whatsapp-v1');
+  }
+} catch { /* unreadable or blocked storage: nothing to move */ }
 
 // Opens WhatsApp with the message written; the user taps send.
 function whatsappLink(item, key, payment) {
   const paidOn = new Date(payment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const text = `Paid: ${item.name} (${monthName(key, 'short')}), ${money(payment.amount)} on ${paidOn}`;
-  const contacts = waContacts();
+  const contacts = state.contacts;
   return `https://wa.me/${contacts.length === 1 ? contacts[0].number : ''}?text=${encodeURIComponent(text)}`;
 }
 
 // With two or more contacts a send button asks who first. One link reaches one chat.
 function chooseContact(event) {
-  const contacts = waContacts();
+  const contacts = state.contacts;
   if (contacts.length < 2) return;
   event.preventDefault();
   const query = new URL(event.currentTarget.href).search;
@@ -558,12 +566,12 @@ $('#monthLabel').onclick = () => { month = monthKey(new Date()); selectedDay = n
 $('#openSettings').onclick = openSettings;
 
 function renderContacts() {
-  $('#waList').replaceChildren(...waContacts().map((c, index) => {
+  $('#waList').replaceChildren(...state.contacts.map((c, index) => {
     const li = el('li');
     const remove = el('button', 'icon-btn', '×');
     remove.type = 'button';
     remove.setAttribute('aria-label', `Remove ${c.name}`);
-    remove.onclick = () => keepContacts(waContacts().filter((_, i) => i !== index));
+    remove.onclick = () => keepContacts(state.contacts.filter((_, i) => i !== index));
     li.append(el('span', '', c.name), el('small', 'muted', `+${c.number}`), remove);
     return li;
   }));
@@ -577,7 +585,7 @@ $('#waForm').onsubmit = (event) => {
   // wa.me needs the country code, so a local number starting with 0 would reach nobody.
   if (digits.startsWith('0') || digits.length < 8 || digits.length > 15) return toast('Start with the country code, e.g. 60123456789');
   if (!name.value.trim()) return toast('Give this number a name');
-  keepContacts([...waContacts(), { name: name.value.trim(), number: digits }]);
+  keepContacts([...state.contacts, { name: name.value.trim(), number: digits }]);
   event.target.reset();
 };
 
@@ -588,7 +596,8 @@ $('#file').onchange = async (e) => {
   e.target.value = '';
   if (!file) return;
   try {
-    const next = clean(JSON.parse(await file.text()));
+    const data = JSON.parse(await file.text());
+    const next = clean({ ...data, contacts: data.contacts ?? state.contacts }); // older backups have none
     if (state.items.length && !confirm('Replace all current data with this backup?')) return;
     state = next;
     save();

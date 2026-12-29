@@ -75,14 +75,15 @@ function toRows(data) {
     }
   }
   const settings = new Map([['me', { currency: data.currency }]]);
-  return { bills, payments, settings };
+  const contacts = new Map((data.contacts || []).map((c) => [c.number, { number: c.number, name: c.name }]));
+  return { bills, payments, settings, contacts };
 }
 
-function fromRows(bills, payments, settings) {
+function fromRows(bills, payments, settings, contacts) {
   const paid = {};
   for (const p of payments) (paid[p.month] ||= {})[p.bill_id] = { amount: p.amount, date: p.paid_at };
   return clean({
-    currency: settings[0]?.currency, payments: paid,
+    currency: settings[0]?.currency, payments: paid, contacts,
     items: bills.map((b) => ({
       id: b.id, name: b.name, amount: b.amount, dueDay: b.due_day, category: b.category,
       repeat: b.repeat, start: b.start_month, end: b.end_month, note: b.note,
@@ -93,7 +94,7 @@ function fromRows(bills, payments, settings) {
 // Same data gives the same text, whatever order the rows are in.
 const fingerprint = (data) => JSON.stringify(Object.values(toRows(data)).map((rows) => [...rows].sort()));
 
-const pull = async () => fromRows(...await Promise.all(['bills', 'payments', 'settings'].map((t) => db(`${t}?select=*`))));
+const pull = async () => fromRows(...await Promise.all(['bills', 'payments', 'settings', 'contacts'].map((t) => db(`${t}?select=*`))));
 
 // Sends only what differs between `base` and `next`, so other devices' changes are left alone.
 async function push(base, next) {
@@ -108,6 +109,8 @@ async function push(base, next) {
   for (const b of removed('bills')) await db(`bills?id=${eq(b.id)}`, { method: 'DELETE' });
   await upsert('bills', changed('bills'));
   await upsert('settings', changed('settings'));
+  for (const c of removed('contacts')) await db(`contacts?number=${eq(c.number)}`, { method: 'DELETE' });
+  await upsert('contacts', changed('contacts'));
   for (const p of changed('payments')) {
     try { await upsert('payments', [p]); }
     catch (error) { if (error.status !== 409) throw error; } // the bill was deleted on another device
@@ -125,6 +128,7 @@ function merge(remote, local) {
     currency: remote.items.length ? remote.currency : local.currency,
     items: [...remote.items, ...local.items.filter((i) => !known.has(i.id))],
     payments,
+    contacts: [...local.contacts, ...remote.contacts], // the later entry wins for a number in both
   });
 }
 
@@ -246,7 +250,6 @@ document.querySelector('#signOut').onclick = async () => {
   account = null;
   keepAccount();
   state = clean({ items: [] });
-  try { localStorage.removeItem(WA_KEY); } catch { /* storage blocked */ }
   save();
   showProblem('');
   render();
