@@ -1,9 +1,9 @@
 'use strict';
-/* First-time guide: salary, then regular bills, then a summary.
+/* First-time guide: regular bills, then a summary.
    Uses the globals from app.js: state, save, render, money, el, month, CATEGORIES. */
 
 const setupForm = document.querySelector('#setupForm');
-const SETUP_TITLES = ['Your salary', 'Your monthly bills', 'You’re set'];
+const SETUP_TITLES = ['Your monthly bills', 'You’re set'];
 let step = 1;
 
 function field(label, input) {
@@ -44,24 +44,21 @@ const setupBills = () => [...document.querySelectorAll('.setup-row')]
 
 function showStep(next) {
   step = next;
-  document.querySelector('#setupStep').textContent = `Step ${step} of 3`;
+  document.querySelector('#setupStep').textContent = `Step ${step} of 2`;
   document.querySelector('#setupTitle').textContent = SETUP_TITLES[step - 1];
   // A disabled fieldset is skipped by form validation, so only the visible step is checked.
   setupForm.querySelectorAll('[data-step]').forEach((f) => { f.hidden = f.disabled = +f.dataset.step !== step; });
   document.querySelector('#setupBack').hidden = step === 1;
-  document.querySelector('#setupSkip').hidden = step === 3;
-  document.querySelector('#setupNext').textContent = step === 3 ? 'Finish' : 'Next';
+  document.querySelector('#setupSkip').hidden = step === 2;
+  document.querySelector('#setupNext').textContent = step === 2 ? 'Finish' : 'Next';
 }
 
 function summarise() {
   const bills = setupBills();
   const total = bills.reduce((sum, b) => sum + b.amount, 0);
-  const salary = +setupForm.elements.salary.value || 0;
   const currency = setupForm.elements.currency.value.trim();
   const format = (n) => money(n).replace(state.currency, currency);
   const lines = [[`Monthly bills (${bills.length})`, format(total)]];
-  if (salary) lines.unshift(['Salary', format(salary)]);
-  if (salary) lines.push(['Left after bills', format(salary - total)]);
   document.querySelector('#setupSummary').replaceChildren(...lines.map(([label, value]) => {
     const li = el('li');
     li.append(el('span', '', label), el('strong', '', value));
@@ -72,7 +69,6 @@ function summarise() {
 function openSetup() {
   setupForm.reset();
   setupForm.elements.currency.value = state.currency;
-  setupForm.elements.salary.value = state.income || '';
   document.querySelector('#setupRows').replaceChildren();
   addSetupRow();
   showStep(1);
@@ -81,14 +77,14 @@ function openSetup() {
 
 // For a new account only: nothing has been set up yet.
 function offerSetup() {
-  if (state.items.length || state.income) return;
+  if (state.items.length) return;
   document.querySelector('#settings').close();
   openSetup();
 }
 
 setupForm.onsubmit = (event) => {
   event.preventDefault();
-  if (step === 2) {
+  if (step === 1) {
     // A row with details but no name would be silently lost, so ask for the name.
     for (const row of document.querySelectorAll('.setup-row')) {
       const name = row.querySelector('.s-name');
@@ -99,10 +95,9 @@ setupForm.onsubmit = (event) => {
     if (!setupForm.reportValidity()) return;
     summarise();
   }
-  if (step < 3) return showStep(step + 1);
+  if (step < 2) return showStep(step + 1);
 
   state.currency = setupForm.elements.currency.value.trim();
-  state.income = Math.max(0, +setupForm.elements.salary.value || 0);
   state.items.push(...setupBills().map((bill, n) => ({
     ...bill, id: `${Date.now().toString(36)}-${n}`, repeat: 'monthly', start: month, end: '', note: '',
   })));

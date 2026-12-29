@@ -43,7 +43,7 @@
           <h2>Know what's paid, at a glance.</h2>
           <p class="muted">Add your monthly commitments once. Tick them off each month.</p>
           <div class="row">
-            <button class="btn primary" id="startSetup">Set up salary and bills</button>
+            <button class="btn primary" id="startSetup">Set up your bills</button>
             <button class="btn" data-add>Add one bill</button>
           </div>
         </div>
@@ -167,7 +167,6 @@
     <h2>Settings</h2>
     <div class="grid">
       <label>Currency symbol<input id="currency" maxlength="5"></label>
-      <label>Monthly salary (optional)<input id="income" type="number" inputmode="decimal" min="0" step="0.01"></label>
     </div>
     <h3>Sync</h3>
     <form id="signInForm">
@@ -203,20 +202,13 @@
       <h2 id="setupTitle"></h2>
 
       <fieldset data-step="1">
-        <p class="muted">We use this to show what's left after your bills.</p>
-        <div class="grid">
-          <label>Currency symbol<input name="currency" maxlength="5"></label>
-          <label>Monthly salary<input name="salary" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
-        </div>
-      </fieldset>
-
-      <fieldset data-step="2">
         <p class="muted">Add what you pay every month. You can edit these later.</p>
+        <label>Currency symbol<input name="currency" maxlength="5"></label>
         <div id="setupRows"></div>
         <button type="button" class="link" id="addRow">+ Add another</button>
       </fieldset>
 
-      <fieldset data-step="3">
+      <fieldset data-step="2">
         <ul class="history" id="setupSummary"></ul>
         <p class="muted">Tap the circle beside a bill each time you pay it.</p>
       </fieldset>

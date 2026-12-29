@@ -24,8 +24,7 @@ create table public.payments (
 
 create table public.settings (
   user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
-  currency text not null default 'RM',
-  income numeric not null default 0
+  currency text not null default 'RM'
 );
 
 alter table public.bills enable row level security;

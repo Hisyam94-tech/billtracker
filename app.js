@@ -29,7 +29,7 @@ const monthName = (key, style = 'long') => monthDate(key).toLocaleDateString('en
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // items: the commitments. payments: { 'YYYY-MM': { itemId: { amount, date } } }
-let state = { currency: 'RM', income: 0, items: [], payments: {} };
+let state = { currency: 'RM', items: [], payments: {} };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
   if (saved) state = clean(saved);
@@ -42,7 +42,6 @@ const samples = state.items.filter(isSample);
 if (samples.length) {
   state.items = state.items.filter((i) => !isSample(i));
   for (const bucket of Object.values(state.payments)) for (const s of samples) delete bucket[s.id];
-  if (state.income === 4500) state.income = 0; // the sample income
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage blocked */ }
 }
 
@@ -75,7 +74,7 @@ function clean(data) {
       }
     }
   }
-  return { currency: String(data.currency ?? 'RM').slice(0, 5), income: Math.max(0, +data.income || 0), items, payments };
+  return { currency: String(data.currency ?? 'RM').slice(0, 5), items, payments };
 }
 
 function save() {
@@ -221,16 +220,6 @@ function renderOverview(rows) {
     stat('Total', money(total), plural(rows.length, 'bill')),
     stat('Overdue', money(sum(overdue)), overdue.length ? plural(overdue.length, 'bill') : 'Nothing late', overdue.length ? 'bad' : ''),
   ];
-  if (state.income) {
-    const left = state.income - total;
-    stats.push(stat('Left after bills', money(left), `${Math.round((total / state.income) * 100)}% of salary committed`, left < 0 ? 'bad' : ''));
-  } else {
-    const card = stat('Left after bills', '—', '');
-    const set = el('button', 'link', 'Add your salary');
-    set.onclick = openSettings;
-    card.lastChild.append(set);
-    stats.push(card);
-  }
   $('#stats').replaceChildren(...stats);
 
   const soon = rows.filter((r) => r.tone === 'soon');
@@ -479,7 +468,6 @@ $('#delete').onclick = () => {
 /* Navigation and settings */
 function openSettings() {
   $('#currency').value = state.currency;
-  $('#income').value = state.income || '';
   $('#settings').showModal();
 }
 
@@ -493,7 +481,6 @@ $('#next').onclick = () => { month = addMonths(month, 1); selectedDay = null; re
 $('#monthLabel').onclick = () => { month = monthKey(new Date()); selectedDay = null; render(); };
 $('#openSettings').onclick = openSettings;
 $('#currency').oninput = (e) => { state.currency = e.target.value.trim(); save(); render(); };
-$('#income').oninput = (e) => { state.income = Math.max(0, +e.target.value || 0); save(); render(); };
 
 $('#export').onclick = () => downloadFile(`paid-backup-${dayKey(new Date())}.json`, 'application/json', JSON.stringify(state, null, 2));
 $('#import').onclick = () => $('#file').click();

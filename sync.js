@@ -60,7 +60,7 @@ function toRows(data) {
       if (bills.has(id)) payments.set(`${id}|${month}`, { bill_id: id, month, amount: p.amount, paid_at: p.date });
     }
   }
-  const settings = new Map([['me', { currency: data.currency, income: data.income }]]);
+  const settings = new Map([['me', { currency: data.currency }]]);
   return { bills, payments, settings };
 }
 
@@ -68,7 +68,7 @@ function fromRows(bills, payments, settings) {
   const paid = {};
   for (const p of payments) (paid[p.month] ||= {})[p.bill_id] = { amount: p.amount, date: p.paid_at };
   return clean({
-    currency: settings[0]?.currency, income: settings[0]?.income, payments: paid,
+    currency: settings[0]?.currency, payments: paid,
     items: bills.map((b) => ({
       id: b.id, name: b.name, amount: b.amount, dueDay: b.due_day, category: b.category,
       repeat: b.repeat, start: b.start_month, end: b.end_month, note: b.note,
