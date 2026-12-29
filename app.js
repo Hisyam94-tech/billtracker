@@ -357,7 +357,7 @@ const keepContacts = (list) => {
 // Opens WhatsApp with the message written; the user taps send.
 function whatsappLink(item, key, payment) {
   const paidOn = new Date(payment.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const text = `✅ Paid: ${item.name} (${monthName(key, 'short')}), ${money(payment.amount)} on ${paidOn}`;
+  const text = `Paid: ${item.name} (${monthName(key, 'short')}), ${money(payment.amount)} on ${paidOn}`;
   const contacts = waContacts();
   return `https://wa.me/${contacts.length === 1 ? contacts[0].number : ''}?text=${encodeURIComponent(text)}`;
 }
