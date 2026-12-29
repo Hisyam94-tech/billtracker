@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paid — Commitment Tracker</title>
+  <meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1319" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Paid">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Sections">
+    <p class="brand"><img src="logo.svg" alt="" width="34" height="34">Paid</p>
+    <button data-view="overview"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Overview</button>
+    <button data-view="bills"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Bills</button>
+    <button data-view="calendar"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button data-view="insights"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Insights</button>
+  </nav>
+
+  <div class="app">
+    <header class="topbar">
+      <img class="top-logo" src="logo.svg" alt="Paid" width="32" height="32">
+      <h1 id="viewTitle">Overview</h1>
+      <div class="month">
+        <button class="icon-btn" id="prev" aria-label="Previous month">‹</button>
+        <button class="month-label" id="monthLabel" title="Back to this month"></button>
+        <button class="icon-btn" id="next" aria-label="Next month">›</button>
+      </div>
+      <button class="icon-btn" id="openSettings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg></button>
+      <button class="btn primary add-wide" data-add>+ Add bill</button>
+    </header>
+
+    <main>
+      <section class="view" data-panel="overview">
+        <div class="welcome card" id="welcome">
+          <h2>Know what's paid, at a glance.</h2>
+          <p class="muted">Add your monthly commitments once. Tick them off each month.</p>
+          <div class="row">
+            <button class="btn primary" id="startSetup">Set up salary and bills</button>
+            <button class="btn" data-add>Add one bill</button>
+          </div>
+        </div>
+        <div class="dash" id="dash">
+          <section class="card hero">
+            <p class="label">Still to pay</p>
+            <p class="big" id="remaining"></p>
+            <div class="bar" role="progressbar" aria-label="Paid this month" aria-valuemin="0" aria-valuemax="100" id="progress"><i></i></div>
+            <p class="muted" id="progressText"></p>
+            <p class="next-due" id="nextDue"></p>
+          </section>
+          <div class="stats" id="stats"></div>
+          <section class="card attention">
+            <header><h2>Needs attention</h2><button class="link" data-view="bills">All bills</button></header>
+            <ul class="list" id="attention"></ul>
+          </section>
+          <section class="card">
+            <header><h2>Where it goes</h2></header>
+            <ul class="cats" id="overviewCats"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-panel="bills" hidden>
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search bills" aria-label="Search bills">
+          <div class="tabs" role="group" aria-label="Filter">
+            <button data-filter="all">All</button>
+            <button data-filter="unpaid">Unpaid</button>
+            <button data-filter="paid">Paid</button>
+          </div>
+        </div>
+        <div id="groups"></div>
+      </section>
+
+      <section class="view" data-panel="calendar" hidden>
+        <div class="calendar-layout">
+          <div class="card">
+            <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="days" id="days"></div>
+          </div>
+          <div class="card">
+            <header><h2 id="dayTitle"></h2></header>
+            <ul class="list" id="dayList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-panel="insights" hidden>
+        <div class="stats" id="yearStats"></div>
+        <section class="card">
+          <header>
+            <h2>Last 6 months</h2>
+            <p class="legend"><span class="key paid-key"></span>Paid <span class="key due-key"></span>Unpaid</p>
+          </header>
+          <div class="chart" id="chart"></div>
+          <p class="muted" id="chartNote"></p>
+        </section>
+        <section class="card">
+          <header><h2>By category</h2></header>
+          <ul class="cats" id="insightCats"></ul>
+        </section>
+      </section>
+    </main>
+
+    <button class="fab" data-add aria-label="Add bill">+</button>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <dialog id="detail">
+    <header class="detail-head">
+      <span class="avatar" id="dAvatar"></span>
+      <div><h2 id="dName"></h2><p class="muted" id="dMeta"></p></div>
+      <button class="icon-btn" data-close aria-label="Close">×</button>
+    </header>
+    <p class="big" id="dAmount"></p>
+    <p class="status" id="dStatus"></p>
+    <p class="note" id="dNote"></p>
+    <form id="payForm">
+      <div class="grid">
+        <label>Amount paid<input name="amount" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+        <label>Paid on<input name="date" type="date" required></label>
+      </div>
+      <div class="row">
+        <button class="btn primary grow" type="submit" id="paySave"></button>
+        <button class="btn" type="button" id="unpay">Mark unpaid</button>
+      </div>
+    </form>
+    <h3>History</h3>
+    <ul class="history" id="dHistory"></ul>
+    <div class="actions">
+      <button class="btn" id="dRemind">Add reminder</button>
+      <span class="spacer"></span>
+      <button class="btn" id="dEdit">Edit bill</button>
+    </div>
+  </dialog>
+
+  <dialog id="editor">
+    <form id="form">
+      <h2 id="formTitle"></h2>
+      <label>Name<input name="name" required maxlength="60" placeholder="e.g. Car loan" autocomplete="off"></label>
+      <div class="grid">
+        <label>Amount<input name="amount" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+        <label>Due day (1–31)<input name="dueDay" type="number" inputmode="numeric" min="1" max="31" required></label>
+        <label>Category<select name="category"></select></label>
+        <label>Repeats<select name="repeat"><option value="monthly">Every month</option><option value="once">One time</option></select></label>
+        <label>Starts<input name="start" type="month" required></label>
+        <label id="endField">Ends (optional)<input name="end" type="month"></label>
+      </div>
+      <label>Note<input name="note" maxlength="120" placeholder="Account number, bank, etc." autocomplete="off"></label>
+      <div class="actions">
+        <button type="button" class="btn danger" id="delete">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <h2>Settings</h2>
+    <div class="grid">
+      <label>Currency symbol<input id="currency" maxlength="5"></label>
+      <label>Monthly salary (optional)<input id="income" type="number" inputmode="decimal" min="0" step="0.01"></label>
+    </div>
+    <h3>Sync</h3>
+    <form id="signInForm">
+      <p class="muted">Sign in to see the same bills on your phone and laptop.</p>
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+    <div id="signedIn" hidden>
+      <p class="muted" id="account"></p>
+      <div class="row">
+        <button class="btn" id="syncNow">Sync now</button>
+        <button class="btn" id="signOut">Sign out</button>
+      </div>
+    </div>
+    <p class="muted" id="syncStatus" role="status"></p>
+    <h3>Reminders</h3>
+    <p class="muted">Download a calendar file and open it to get a reminder the day before each repeating bill is due.</p>
+    <button class="btn" id="remindAll">Download reminders</button>
+    <h3>Backup</h3>
+    <p class="muted">Download a copy of your bills and payments, or restore one.</p>
+    <div class="row">
+      <button class="btn" id="export">Export backup</button>
+      <button class="btn" id="import">Import backup</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="actions"><span class="spacer"></span><button class="btn primary" data-close>Done</button></div>
+  </dialog>
+
+  <dialog id="setup" aria-labelledby="setupTitle">
+    <form id="setupForm">
+      <p class="label" id="setupStep"></p>
+      <h2 id="setupTitle"></h2>
+
+      <fieldset data-step="1">
+        <p class="muted">We use this to show what's left after your bills.</p>
+        <div class="grid">
+          <label>Currency symbol<input name="currency" maxlength="5"></label>
+          <label>Monthly salary<input name="salary" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+        </div>
+      </fieldset>
+
+      <fieldset data-step="2">
+        <p class="muted">Add what you pay every month. You can edit these later.</p>
+        <div id="setupRows"></div>
+        <button type="button" class="link" id="addRow">+ Add another</button>
+      </fieldset>
+
+      <fieldset data-step="3">
+        <ul class="history" id="setupSummary"></ul>
+        <p class="muted">Tap the circle beside a bill each time you pay it.</p>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="btn" id="setupSkip">Skip</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="setupBack">Back</button>
+        <button type="submit" class="btn primary" id="setupNext"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+  <script src="setup.js"></script>
+  <script src="sync.js"></script>
+</body>
+</html>

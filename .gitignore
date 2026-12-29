@@ -1,0 +1,5 @@
+# Personal data exported from the app must never be committed
+paid-backup-*.json
+paid-reminders.ics
+.env
+.claude/settings.local.json
